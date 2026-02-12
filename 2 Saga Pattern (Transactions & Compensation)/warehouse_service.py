@@ -21,8 +21,8 @@ def init_db():
             stock INT
         )
     """)
-    # Seed data
-    cur.execute("INSERT INTO warehouse_stock (product, stock) VALUES (%s, %s) ON CONFLICT DO NOTHING", ("MacBook M3", 5))
+    # Seed data: Reset to 100 for demo
+    cur.execute("INSERT INTO warehouse_stock (product, stock) VALUES (%s, %s) ON CONFLICT (product) DO UPDATE SET stock = EXCLUDED.stock", ("MacBook M3", 100))
     conn.commit()
     cur.close()
     conn.close()
@@ -37,11 +37,13 @@ def listen_events():
             data = json.loads(message['data'])
             
             if data['event'] == "ORDER_CREATED":
+                print(f"\n[Warehouse Service] Received EVENT: ORDER_CREATED (Order: {data['order_id']})")
                 process_order(data)
             
             elif data['event'] == "COMPENSATE_STOCK":
+                print(f"\n[Warehouse Service] Received EVENT: COMPENSATE_STOCK for {data['product']}")
                 release_stock(data['product'], 1)
-                print(f"[Warehouse Service] Stock for {data['product']} RELEASED (Compensation).")
+                print(f"[Warehouse Service] Stock for {data['product']} RELEASED (Compensation Successful).")
 
 def process_order(data):
     product = data['product']
@@ -51,11 +53,12 @@ def process_order(data):
     cur = conn.cursor()
     cur.execute("SELECT stock FROM warehouse_stock WHERE product = %s", (product,))
     stock = cur.fetchone()[0]
+    print(f"[Warehouse Service] Checking stock for {product}... Current Stock: {stock}")
     
     if stock > 0:
         cur.execute("UPDATE warehouse_stock SET stock = stock - 1 WHERE product = %s", (product,))
         conn.commit()
-        print(f"[Warehouse Service] Stock reserved for {product}. Order {order_id}.")
+        print(f"[Warehouse Service] Stock RESERVED for {product}. New Stock: {stock - 1}. Sending Event: STOCK_RESERVED.")
         
         event = {
             "event": "STOCK_RESERVED",

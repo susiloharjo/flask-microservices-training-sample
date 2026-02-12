@@ -37,6 +37,7 @@ def listen_events():
             data = json.loads(message['data'])
             
             if data['event'] == "STOCK_RESERVED":
+                print(f"\n[Payment Service] Received EVENT: STOCK_RESERVED (Order: {data['order_id']})")
                 process_payment(data)
 
 def process_payment(data):
@@ -45,9 +46,9 @@ def process_payment(data):
     
     print(f"[Payment Service] Processing payment for Order {order_id} (Amount: {amount})...")
     
-    # Simulasi failure: 30% chance of failure for demo compensation
     if random.random() < 0.3:
-        print(f"[Payment Service] Payment FAILED for Order {order_id}!")
+        print(f"[Payment Service] !!! PAYMENT FAILED for Order {order_id} !!!")
+        print(f"[Payment Service] Triggering COMPENSATION: Sending COMPENSATE_STOCK for {data['product']}.")
         
         # Trigger Compensation to Warehouse
         r.publish("saga_events", json.dumps({

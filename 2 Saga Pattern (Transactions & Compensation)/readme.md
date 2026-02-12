@@ -3,7 +3,6 @@
 Skenario: **Checkout Order dengan Kompensasi Otomatis**.
 
 
-
 Sample 2: Saga Pattern (Choreography)
 This sample demonstrates how to handle a distributed transaction across three services: Order, Warehouse, and Payment. It includes "Compensating Transactions" to handle failures (e.g., refunding stock if payment fails).
 
